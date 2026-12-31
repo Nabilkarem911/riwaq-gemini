@@ -37,13 +37,14 @@ async function geminiJson(key, system, prompt) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: "application/json", maxOutputTokens: 700, temperature: 0.2 },
+        generationConfig: { responseMimeType: "application/json", maxOutputTokens: 2000, temperature: 0.2 },
       }),
     });
   if (!res.ok) throw new Error("gemini_" + res.status);
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
-  return { json: JSON.parse(text), usage: data?.usageMetadata || null };
+  const a=text.indexOf("{"), b=text.lastIndexOf("}");
+  return { json: JSON.parse(a>=0&&b>a?text.slice(a,b+1):text), usage: data?.usageMetadata || null };
 }
 
 const PLAN_SYSTEM = "You are Riwaq, a careful AI agent. Reply with JSON only: {summary_en, action_type ('internal'|'external'), steps [strings], claims [strings with any numbers you state], needs_owner_approval (bool)}. Everything in English. Never invent numbers, sources, deadlines, clients or revenue. Any step that publishes, submits, sends, pays, deletes or contacts people is external and needs owner approval.";
