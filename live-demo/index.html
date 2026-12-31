@@ -171,7 +171,7 @@ function evaluate(task,plan,evidence){
 const PLAN_SYS="You are Riwaq, a careful AI agent. Reply with JSON only: {summary_en, action_type ('internal'|'external'), steps [strings], claims [strings with any numbers you state], needs_owner_approval (bool)}. English only. Never invent numbers or sources. Publishing/sending/paying/deleting/contacting is external and needs owner approval.";
 const WANAS_SYS="You are Wanas, Riwaq's critic. Think carefully, then reply with JSON only: {verdict ('sound'|'needs_evidence'|'risky'), critique_en, missing_evidence [strings]}. Did we test it, and did we measure the result? English only.";
 async function byokRun(key,task){
- const call=async(sys,prompt)=>{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",maxOutputTokens:700,temperature:0.2}})});if(!r.ok)throw new Error("gemini_"+r.status);const d=await r.json();return JSON.parse(d.candidates[0].content.parts.map(x=>x.text||"").join(""))};
+ const call=async(sys,prompt)=>{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",maxOutputTokens:2000,temperature:0.2}})});if(!r.ok)throw new Error("gemini_"+r.status);const d=await r.json();const tx=d.candidates[0].content.parts.map(x=>x.text||"").join("");const a=tx.indexOf("{"),b=tx.lastIndexOf("}");return JSON.parse(a>=0&&b>a?tx.slice(a,b+1):tx)};
  const plan=await call(PLAN_SYS,"Task: "+task+"\nEvidence provided: none");
  const critique=await call(WANAS_SYS,"Task: "+task+"\nProposed plan: "+JSON.stringify(plan)+"\nEvidence: none");
  return{engine:"live-byok",model:"gemini-3.8-flash",plan,critique};
@@ -181,7 +181,7 @@ async function liveRun(scenario,task){
  if(key)return byokRun(key,task);
  const r=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scenario})});
  const d=await r.json();
- if(d.fallback)throw new Error(d.reason||"fallback");
+ if(d.fallback){const e=new Error(d.reason||"fallback");e.reason=d.reason;throw e}
  return d;
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -199,10 +199,22 @@ $("runBtn").onclick=async()=>{const btn=$("runBtn");btn.disabled=true;btn.textCo
    plan.summary_ar=plan.summary_ar||plan.summary_en;critique.critique_ar=critique.critique_ar||critique.critique_en;
    $("engine").textContent="Engine: live Gemini API · "+model+" · Structured Outputs + Thinking";
  }catch(e){
+   const byokKey=($("byok")&&$("byok").value.trim())||"";
+   if(byokKey){
+     // BYOK bypasses the daily cap entirely and never falls back to mock.
+     $("engine").textContent="Engine: live Gemini API · your key (BYOK) · gemini-3.8-flash — run failed, no mock fallback";
+     await append("gate_decision",{run_id,decision:{outcome:"block",reasons_en:["Live BYOK run failed ("+String(e.message||e)+"). No mock was used; check your key and try again."]}});
+     await append("run_status",{run_id,status:"blocked"});
+     $("verdict").className="verdict block";$("verdictTitle").textContent="🛑 Live run failed — no mock fallback";
+     $("verdictBody").textContent="Your key runs live only. Check the key and run again; nothing was simulated.";
+     $("ownerBtns").style.display="none";$("result").innerHTML="";
+     btn.disabled=false;btn.textContent=t("شغّل عبر البوابات","Run through the gates");return;
+   }
    engine="mock-fallback";model="mock-gemini";
    plan=mockPlan(task);
    critique={verdict:/publish|انشر/i.test(task)?"needs_evidence":"sound",critique_en:"Did we test it, and did we measure the result? Claims need a source before any external step.",critique_ar:"جربناها؟ وقسنا النتيجة؟ أي ادعاء محتاج مصدر قبل أي خطوة خارجية."};
-   $("engine").textContent="Engine: mock fallback (live cap reached or unavailable) · mock-gemini";
+   if(e.reason==="daily_cap"){$("engine").textContent="Daily free cap reached (5/5) · Paste your Gemini key below for unlimited live runs";const det=document.querySelector("details");if(det)det.open=true;}
+   else $("engine").textContent="Engine: mock fallback (live unavailable) · mock-gemini";
  }
  await append("gemini_plan",{run_id,plan,model});
  await append("wanas_critique",{run_id,critique});
