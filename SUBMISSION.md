@@ -43,5 +43,5 @@ only; the API key is read from the environment only and never stored.
 See DISCLOSURE.md (217 words).
 
 ## Links
-- Repository: (fill after creation)
+- Repository: https://github.com/Nabilkarem911/riwaq-gemini
 - Demo video: (fill after upload)
