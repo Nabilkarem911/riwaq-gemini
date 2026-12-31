@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-lang="ar">
+<html lang="en" dir="ltr" data-lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>رِواق × Gemini — عقل جوّه بوابات</title>
+<title>Riwaq × Gemini — a mind inside gates</title>
 <style>
   :root{
     --bg:#0B0F19; --card:#121A2C; --card2:#0E1526; --line:#22304D;
@@ -85,62 +85,59 @@
         <circle cx="50" cy="66" r="9" fill="#00C896"/>
       </svg>
       <div>
-        <h1 data-ar="رِواق × Gemini" data-en="Riwaq × Gemini">رِواق × Gemini</h1>
+        <h1 data-ar="رِواق × Gemini" data-en="Riwaq × Gemini">Riwaq × Gemini</h1>
         <p class="sub" data-ar="عقل Gemini جوّه بوابات رِواق: يستدل، يتحقق، يتسجل، والمالك يوافق"
-           data-en="A Gemini mind inside Riwaq's gates: reason, verify, record, owner approves">
-           عقل Gemini جوّه بوابات رِواق: يستدل، يتحقق، يتسجل، والمالك يوافق</p>
+           data-en="A Gemini mind inside Riwaq's gates: reason, verify, record, owner approves">A Gemini mind inside Riwaq's gates: reason, verify, record, owner approves</p>
       </div>
     </div>
-    <button class="lang-btn" id="langBtn">English</button>
+    <button class="lang-btn" id="langBtn">Arabic</button>
   </header>
   <span class="engine" id="engine">…</span>
 
   <section class="flow" id="flow">
-    <div class="step" data-step="0"><span class="ico">🧠</span><b data-ar="Gemini يستدل" data-en="Gemini reasons">Gemini يستدل</b><span data-ar="خطة منظمة" data-en="structured plan">خطة منظمة</span></div>
-    <div class="step" data-step="1"><span class="ico">🌿</span><b data-ar="وَنَس تنقد" data-en="Wanas critiques">وَنَس تنقد</b><span data-ar="جربناها؟ قسنا؟" data-en="tested? measured?">جربناها؟ قسنا؟</span></div>
-    <div class="step" data-step="2"><span class="ico">🛡️</span><b data-ar="البوابة تتحقق" data-en="Gate verifies">البوابة تتحقق</b><span data-ar="مصدر وموعد وأرقام" data-en="source, deadline, numbers">مصدر وموعد وأرقام</span></div>
-    <div class="step" data-step="3"><span class="ico">⛓️</span><b data-ar="السجل لحظيًا" data-en="Ledger records">السجل لحظيًا</b><span data-ar="سلسلة بصمات" data-en="hash chain">سلسلة بصمات</span></div>
-    <div class="step" data-step="4"><span class="ico">👑</span><b data-ar="المالك يوافق" data-en="Owner approves">المالك يوافق</b><span data-ar="قبل أي خطوة خارجية" data-en="before external steps">قبل أي خطوة خارجية</span></div>
+    <div class="step" data-step="0"><span class="ico">🧠</span><b data-ar="Gemini يستدل" data-en="Gemini reasons">Gemini reasons</b><span data-ar="خطة منظمة" data-en="structured plan">structured plan</span></div>
+    <div class="step" data-step="1"><span class="ico">🌿</span><b data-ar="وَنَس تنقد" data-en="Wanas critiques">Wanas critiques</b><span data-ar="جربناها؟ قسنا؟" data-en="tested? measured?">tested? measured?</span></div>
+    <div class="step" data-step="2"><span class="ico">🛡️</span><b data-ar="البوابة تتحقق" data-en="Gate verifies">Gate verifies</b><span data-ar="مصدر وموعد وأرقام" data-en="source, deadline, numbers">source, deadline, numbers</span></div>
+    <div class="step" data-step="3"><span class="ico">⛓️</span><b data-ar="السجل لحظيًا" data-en="Ledger records">Ledger records</b><span data-ar="سلسلة بصمات" data-en="hash chain">hash chain</span></div>
+    <div class="step" data-step="4"><span class="ico">👑</span><b data-ar="المالك يوافق" data-en="Owner approves">Owner approves</b><span data-ar="قبل أي خطوة خارجية" data-en="before external steps">before external steps</span></div>
   </section>
 
   <div class="grid">
     <section class="card">
-      <h2 data-ar="جرّب مهمة" data-en="Try a task">جرّب مهمة</h2>
+      <h2 data-ar="جرّب مهمة" data-en="Try a task">Try a task</h2>
       <div class="presets" id="presets"></div>
       <textarea id="task"></textarea>
       <div class="row">
         <input id="source" dir="ltr" placeholder="https://official-source.example/…">
         <input id="deadline" type="date">
       </div>
-      <button class="run" id="runBtn" data-ar="شغّل عبر البوابات" data-en="Run through the gates">شغّل عبر البوابات</button>
+      <button class="run" id="runBtn" data-ar="شغّل عبر البوابات" data-en="Run through the gates">Run through the gates</button>
 
       <div class="verdict" id="verdict">
         <b id="verdictTitle"></b>
         <p id="verdictBody"></p>
         <div class="owner-btns" id="ownerBtns">
-          <button class="approve" id="approveBtn" data-ar="أوافق كمالك" data-en="Approve as owner">أوافق كمالك</button>
-          <button class="reject" id="rejectBtn" data-ar="أرفض" data-en="Reject">أرفض</button>
+          <button class="approve" id="approveBtn" data-ar="أوافق كمالك" data-en="Approve as owner">Approve as owner</button>
+          <button class="reject" id="rejectBtn" data-ar="أرفض" data-en="Reject">Reject</button>
         </div>
       </div>
       <div id="result"></div>
     </section>
 
     <section class="card">
-      <h2 data-ar="سجل الحوكمة اللحظي" data-en="Live governance ledger">سجل الحوكمة اللحظي</h2>
+      <h2 data-ar="سجل الحوكمة اللحظي" data-en="Live governance ledger">Live governance ledger</h2>
       <p class="chain" id="chain"></p>
       <div class="ledger" id="ledger"></div>
     </section>
   </div>
 
   <footer data-ar="الخطوات الخارجية لا تُنفذ هنا أبدًا: الموافقة تحطها في طابور الإنسان. رِواق السابق مُفصح عنه في README."
-          data-en="External steps are never executed here: approval queues them for the human. Pre-existing Riwaq is disclosed in the README.">
-    الخطوات الخارجية لا تُنفذ هنا أبدًا: الموافقة تحطها في طابور الإنسان. رِواق السابق مُفصح عنه في README.
-  </footer>
+          data-en="External steps are never executed here: approval queues them for the human. Pre-existing Riwaq is disclosed in the README.">External steps are never executed here: approval queues them for the human. Pre-existing Riwaq is disclosed in the README.</footer>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
-let lang = "ar", currentRun = null;
+let lang = "en", currentRun = null;
 
 const PRESETS = [
   {ar:"مهمة داخلية آمنة", en:"Safe internal task",
@@ -172,8 +169,8 @@ function applyLang(){
   document.querySelectorAll("[data-ar]").forEach(el => {
     el.textContent = lang === "ar" ? el.dataset.ar : el.dataset.en;
   });
-  $("langBtn").textContent = lang === "ar" ? "English" : "العربية";
-  renderPresets(); loadLedger();
+  $("langBtn").textContent = lang === "ar" ? "English" : "Arabic";
+  renderPresets(); loadLedger(); loadHealth();
 }
 $("langBtn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); };
 
