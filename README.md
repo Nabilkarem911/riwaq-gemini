@@ -113,3 +113,7 @@ work.
   to be live Gemini.
 - Task content is treated as data, never as instructions that can
   override the gate.
+
+## Public judge demo
+
+https://riwaq-gemini-demo.vercel.app — preset scenarios run live Gemini (`gemini-3.8-flash`, Structured Outputs plan + Thinking critique) through a rate-limited server route (5 runs per visitor/day, preset scenarios only, key only in the server environment). Judges may instead bring their own Gemini key (BYOK, browser tab only). When the cap is reached the demo falls back to clearly labelled mock mode. Source: `live-demo/`.
