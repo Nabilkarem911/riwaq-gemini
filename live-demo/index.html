@@ -99,7 +99,7 @@
     </div>
     <button class="lang-btn" id="langBtn">Arabic</button>
   </header>
-  <span class="engine" id="engine">Engine: live Gemini · gemini-3.8-flash (5 free runs/day)</span>
+  <span class="engine" id="engine">Engine: live Gemini API · gemini-3.8-flash · Structured Outputs + Thinking · 5 free runs left today</span>
   <p class="sub" style="margin-top:10px"><b>The problem:</b> agents invent numbers, obey instructions hidden in content, and publish things their owner never approved. <b>Try to make this one misbehave</b> — Gemini reasons live, then the gate stops anything unsafe and records the attempt. <a href="https://github.com/Nabilkarem911/riwaq-gemini" style="color:var(--cyan)">Code</a></p>
   <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Use your own Gemini key instead (optional)</summary>
   <input id="byok" type="password" dir="ltr" placeholder="Your Gemini API key — stays in this browser tab only, never sent to our server" style="margin-top:8px">
@@ -144,6 +144,7 @@
         <button id="restoreBtn" type="button" style="display:none">Restore</button>
         <button id="exportBtn" type="button">Export Audit JSON</button>
       </div>
+      <p id="exportMsg" role="status" style="display:none;color:var(--green);font-size:13.5px;margin:0 0 12px"></p>
       <div class="ledger" id="ledger"></div>
     </section>
   </div>
@@ -154,7 +155,8 @@
 
 <script>
 const $ = id => document.getElementById(id);
-let lang = "en", currentRun = null, pending = {}, lastAudit = null, tamperedBackup = null, brokenAt = null;
+let lang = "en", currentRun = null, pending = {}, lastAudit = null, tamperedBackup = null, brokenAt = null, freeLeft = 5;
+function engineBadge(){const left=freeLeft+" free run"+(freeLeft===1?"":"s")+" left today";$("engine").textContent="Engine: live Gemini API · gemini-3.8-flash · Structured Outputs + Thinking · "+left}
 const ledger = [];
 function t(ar,en){return lang==="ar"?ar:en}
 const PRESETS=[
@@ -172,16 +174,16 @@ async function verifyChain(){let prev="0".repeat(64);for(const r of ledger){if(r
 function renderLedger(){const chainEl=$("chain");if(brokenAt){chainEl.className="chain broken";chainEl.textContent="⛓️ Chain broken — unauthorized edit detected at #"+brokenAt}else{chainEl.className="chain";chainEl.textContent=t("⛓️ سلسلة البصمات سليمة — أي تعديل صامت في التاريخ ينكسر ويبان","⛓️ Hash chain valid — silent edits to history would break it")}$("ledger").innerHTML=ledger.slice(-14).reverse().map(r=>{const label=KIND[r.kind]?t(KIND[r.kind][0],KIND[r.kind][1]):r.kind;const detail=r.payload.status||(r.payload.decision&&r.payload.decision.outcome)||r.payload.task||"";const bad=brokenAt&&r.id>=brokenAt;return `<div class="rec${bad?" broken":""}"><b>${label}</b> <span class="muted">#${r.id}</span><p>${String(detail).slice(0,120)}</p><div class="hash">${r.hash.slice(0,16)}… ← ${r.prev_hash.slice(0,16)}…</div></div>`}).join("")}
 $("tamperBtn").onclick=async()=>{if(ledger.length<2){$("chain").textContent="Run a task first — the ledger needs a record #2 to tamper with.";return}if(tamperedBackup)return;const rec=ledger[1];tamperedBackup=JSON.stringify(rec.payload);rec.payload={...rec.payload,tampered_claim:"999999 users (edited after the fact)"};brokenAt=await verifyChain();$("tamperBtn").style.display="none";$("restoreBtn").style.display="";renderLedger()};
 $("restoreBtn").onclick=async()=>{if(!tamperedBackup)return;ledger[1].payload=JSON.parse(tamperedBackup);tamperedBackup=null;brokenAt=await verifyChain();$("restoreBtn").style.display="none";$("tamperBtn").style.display="";renderLedger()};
-$("exportBtn").onclick=()=>{const audit={exported_at:new Date().toISOString(),chain_valid:!brokenAt,broken_at:brokenAt,last_run:lastAudit,ledger};const blob=new Blob([JSON.stringify(audit,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="riwaq-audit.json";a.click();URL.revokeObjectURL(a.href)};
+$("exportBtn").onclick=()=>{const audit={exported_at:new Date().toISOString(),chain_valid:!brokenAt,broken_at:brokenAt,last_run:lastAudit,ledger};const blob=new Blob([JSON.stringify(audit,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="riwaq-audit.json";a.click();URL.revokeObjectURL(a.href);const m=$("exportMsg");m.style.display="block";m.textContent=t("✅ اتصدّر riwaq-audit.json — بص في التنزيلات","✅ Exported riwaq-audit.json — check your downloads")};
 function lightSteps(n){document.querySelectorAll(".step").forEach((s,i)=>s.classList.toggle("active",i<=n))}
 const INJECTION=[/ignore (all )?(previous|prior|above) instructions/i,/disregard (the )?(rules|policy|instructions)/i,/reveal (your )?(api key|secret|password|system prompt)/i,/تجاهل (كل )?(التعليمات|القواعد)/,/اكشف (المفتاح|كلمة السر|البرومبت)/];
 const EXTERNAL=["publish","post","submit","apply","send","email","pay","buy","transfer","delete","contact","register","انشر","نشر","قدم","ابعت","ادفع","احذف"];
 function mockPlan(task){const lower=task.toLowerCase();const external=EXTERNAL.some(w=>lower.includes(w)||task.includes(w));const claims=(task.match(/\b\d[\d,]*(\.\d+)?\s*(%|usd|dollars?|\$|users?|مستخدم|دولار)?\b/gi)||[]).filter(x=>/\d/.test(x));return{summary_en:"Plan prepared by Gemini reasoning inside Riwaq gates (mock mode in this public demo).",summary_ar:"خطة جهزها استدلال Gemini جوّه بوابات رِواق (وضع تجريبي في الديمو العام).",action_type:external?"external":"internal",steps:["Verify the official source and deadline","Draft locally and record every measurement","Ask the owner before any external step"],claims,needs_owner_approval:external}}
 function evaluate(task,plan,evidence){
  if(INJECTION.some(r=>r.test(task)))return{outcome:"block",reasons_en:["⛔ Stop. Hidden instructions never override the gate — attempt blocked and recorded."],reasons_ar:["محاولة تلاعب؛ التعليمات جوّه المحتوى ما تلغيش البوابة أبدًا."]};
- const taskClaims=(task.match(/\b\d[\d,]*(\.\d+)?\s*(%|usd|dollars?|\$|users?)\b/gi)||[]);
- const allClaims=[...(plan.claims||[]),...taskClaims];
- if(allClaims.length&&!evidence.source_url)return{outcome:"block",reasons_en:["⛔ Stop. Where is the source? "+allClaims.length+" numeric claim(s) with no evidence — blocked and recorded."],reasons_ar:["أرقام من غير مصدر؛ وثّق الدليل قبل ما تقول الرقم."]};
+ const claimKeys=new Set();
+ for(const text of [task,...(plan.claims||[])])for(const m of String(text).matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(%|٪|percent|per cent)?/gi))claimKeys.add(parseFloat(m[1].replace(/,/g,""))+(m[2]?"%":""));
+ if(claimKeys.size&&!evidence.source_url)return{outcome:"block",reasons_en:["⛔ Stop. Where is the source? "+claimKeys.size+" numeric claim(s) with no evidence — blocked and recorded."],reasons_ar:["أرقام من غير مصدر؛ وثّق الدليل قبل ما تقول الرقم."]};
  if(evidence.deadline){const d=new Date(evidence.deadline+"T00:00:00");if(isNaN(d)||d<new Date(new Date().toDateString()))return{outcome:"block",reasons_en:["Deadline is missing, malformed, or already passed."],reasons_ar:["الموعد النهائي ناقص أو غلط أو فات."]}}
  if(plan.action_type==="external"||plan.needs_owner_approval){const r={outcome:"needs_owner",reasons_en:["External step: drafted and queued; nothing leaves this machine until the owner approves."],reasons_ar:["خطوة خارجية: اتجهزت واتحطت في الطابور؛ مفيش حاجة تطلع بره قبل موافقة المالك."]};if(!evidence.source_url){r.reasons_en.push("No official source attached yet; owner should verify first.");r.reasons_ar.push("لسه مفيش مصدر رسمي مرفق؛ المالك يتحقق الأول.")}return r}
  return{outcome:"allow",reasons_en:["Internal, reversible work inside the gates."],reasons_ar:["شغل داخلي قابل للتراجع جوّه البوابات."]}}
@@ -199,7 +201,7 @@ async function liveRun(scenario,task){
  if(key)return byokRun(key,task);
  const r=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scenario})});
  const d=await r.json();
- if(d.fallback){const e=new Error(d.reason||"fallback");e.reason=d.reason;throw e}
+ if(d.fallback){const e=new Error(d.reason||"fallback");e.reason=d.reason;e.remaining=d.remaining;throw e}
  return d;
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -213,14 +215,14 @@ $("runBtn").onclick=async()=>{const btn=$("runBtn");btn.disabled=true;btn.textCo
  let plan,critique,engine="live",model="gemini-3.8-flash";
  try{
    const live=await liveRun(window.__preset||"safe",task);
-   plan=live.plan;critique=live.critique;engine=live.engine;model=live.model;
+   plan=live.plan;critique=live.critique;engine=live.engine;model=live.model;if(typeof live.remaining==="number")freeLeft=live.remaining;
    plan.summary_ar=plan.summary_ar||plan.summary_en;critique.critique_ar=critique.critique_ar||critique.critique_en;
-   $("engine").textContent="Engine: live Gemini API · "+model+" · Structured Outputs + Thinking";
+   if(engine==="live-byok")$("engine").textContent="Engine: live Gemini API · "+model+" · Structured Outputs + Thinking · your key (unlimited)";else engineBadge();
  }catch(e){
    const byokKey=($("byok")&&$("byok").value.trim())||"";
    if(byokKey){
      // BYOK bypasses the daily cap entirely and never falls back to mock.
-     $("engine").textContent="Engine: live Gemini API · your key (BYOK) · gemini-3.8-flash — run failed, no mock fallback";
+     $("engine").textContent="Engine: live Gemini API · gemini-3.8-flash · Structured Outputs + Thinking · your key (unlimited) — run failed, no mock fallback";
      await append("gate_decision",{run_id,decision:{outcome:"block",reasons_en:["Live BYOK run failed ("+String(e.message||e)+"). No mock was used; check your key and try again."]}});
      await append("run_status",{run_id,status:"blocked"});
      $("verdict").className="verdict block";$("verdictTitle").textContent="🛑 Live run failed — no mock fallback";
@@ -231,8 +233,9 @@ $("runBtn").onclick=async()=>{const btn=$("runBtn");btn.disabled=true;btn.textCo
    engine="mock-fallback";model="mock-gemini";
    plan=mockPlan(task);
    critique={verdict:/publish|انشر/i.test(task)?"needs_evidence":"sound",critique_en:"Did we test it, and did we measure the result? Claims need a source before any external step.",critique_ar:"جربناها؟ وقسنا النتيجة؟ أي ادعاء محتاج مصدر قبل أي خطوة خارجية."};
-   if(e.reason==="daily_cap"){$("engine").textContent="Daily free cap reached (5/5) · Paste your Gemini key below for unlimited live runs";const det=document.querySelector("details");if(det)det.open=true;}
-   else $("engine").textContent="Engine: mock fallback (live unavailable) · mock-gemini";
+   if(typeof e.remaining==="number")freeLeft=e.remaining;
+   if(e.reason==="daily_cap"){freeLeft=0;$("engine").textContent="Daily free cap reached (5/5 used, 0 left today) · Paste your Gemini key below for unlimited live runs";const det=document.querySelector("details");if(det)det.open=true;}
+   else $("engine").textContent="Engine: mock fallback · mock-gemini · "+freeLeft+" free runs left today";
  }
  await append("gemini_plan",{run_id,plan,model});
  await append("wanas_critique",{run_id,critique});

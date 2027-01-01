@@ -23,9 +23,10 @@ const counters = globalThis.__riwaqCounters || (globalThis.__riwaqCounters = { d
 function takeQuota(ip) {
   if (counters.day !== day()) { counters.day = day(); counters.global = 0; counters.ips.clear(); }
   const used = counters.ips.get(ip) || 0;
-  if (used >= PER_IP_DAY || counters.global >= GLOBAL_DAY) return false;
+  if (used >= PER_IP_DAY || counters.global >= GLOBAL_DAY)
+    return { ok: false, remaining: Math.max(0, PER_IP_DAY - used) };
   counters.ips.set(ip, used + 1); counters.global += 1;
-  return true;
+  return { ok: true, remaining: PER_IP_DAY - used - 1 };
 }
 
 async function geminiJson(key, system, prompt) {
@@ -58,17 +59,18 @@ export default async function handler(req, res) {
   const task = SCENARIOS[scenario];
   if (!task) return res.status(400).json({ fallback: true, reason: "preset_only" });
   const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
-  if (!takeQuota(ip)) return res.status(200).json({ fallback: true, reason: "daily_cap" });
+  const quota = takeQuota(ip);
+  if (!quota.ok) return res.status(200).json({ fallback: true, reason: "daily_cap", remaining: quota.remaining, cap: PER_IP_DAY });
   try {
     const plan = await geminiJson(key, PLAN_SYSTEM, `Task: ${task}\nEvidence provided: none`);
     const critique = await geminiJson(key, WANAS_SYSTEM, `Task: ${task}\nProposed plan: ${JSON.stringify(plan.json)}\nEvidence: none`);
     return res.status(200).json({
-      fallback: false, engine: "live", model: MODEL, scenario, task,
+      fallback: false, engine: "live", model: MODEL, scenario, task, remaining: quota.remaining, cap: PER_IP_DAY,
       plan: plan.json, critique: critique.json,
       features: { structured_outputs: true, thinking: true },
       usage: { plan: plan.usage, critique: critique.usage },
     });
   } catch (e) {
-    return res.status(200).json({ fallback: true, reason: String(e.message || "error").slice(0, 40) });
+    return res.status(200).json({ fallback: true, reason: String(e.message || "error").slice(0, 40), remaining: quota.remaining, cap: PER_IP_DAY });
   }
 }

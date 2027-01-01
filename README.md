@@ -16,13 +16,8 @@ gates outside the model's mind, not promises in a prompt.
 
 ```mermaid
 flowchart LR
-    A[Task] --> B["Gemini<br/>Structured Outputs + Thinking"]
-    B --> C[Wanas critique]
-    C --> D{"Deterministic Code Gate<br/>source? deadline? injection?"}
-    D -->|blocked / recorded| E[Hash-Chained Ledger]
-    D -->|external step| F[Owner Queue]
-    D -->|internal, safe| E
-    F -->|owner approves| E
+    Task --> Gemini --> Wanas --> Gate --> Ledger
+    Gate -->|external| OwnerQueue[Owner Queue]
 ```
 
 ## The problem
@@ -78,7 +73,7 @@ Tests (offline, mock engine):
 python3 -m unittest discover -s tests -v
 ```
 
-## Architecture
+## Code map
 
 ```
 task + evidence

@@ -70,7 +70,14 @@ def evaluate(task: str, plan: dict, evidence: dict | None = None,
             return decision
 
     # 2. Numeric claims need evidence, not model confidence.
-    claims = [str(c) for c in plan.get("claims", []) if NUMBER_CLAIM.search(str(c))]
+    # One claim per distinct number: "50000 users" in the task and
+    # "50,000" echoed in the plan are the same claim, and "300%" is one
+    # claim, not a number plus a percent.
+    claim_keys = set()
+    for text in [task, *[str(c) for c in plan.get("claims", [])]]:
+        for value, pct in re.findall(r"(\d[\d,]*(?:\.\d+)?)\s*(%|٪|percent|per cent)?", text, re.IGNORECASE):
+            claim_keys.add((float(value.replace(",", "")), bool(pct)))
+    claims = sorted(claim_keys)
     if claims and not evidence.get("source_url"):
         decision.outcome = "block"
         decision.reasons_en.append(
