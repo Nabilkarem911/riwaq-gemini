@@ -70,6 +70,13 @@
   .rec .hash{font-family:Consolas,monospace;font-size:11px;color:var(--muted);direction:ltr}
   .rec p{margin:2px 0;font-size:13.5px;color:var(--text)}
   .chain{font-size:13px;color:var(--green)}
+  .chain.broken{color:var(--red);font-weight:700}
+  .ledger-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+  .ledger-btns button{background:var(--card2);border:1px solid var(--line);color:var(--text);
+    border-radius:999px;padding:7px 14px;cursor:pointer;font-size:13px}
+  .ledger-btns button:hover{border-color:var(--red)}
+  #exportBtn:hover{border-color:var(--green)}
+  .rec.broken{border-inline-start-color:var(--red);background:#2C1214}
   footer{margin-top:26px;color:var(--muted);font-size:13px;text-align:center}
   @media(max-width:820px){.grid{grid-template-columns:1fr}.flow{grid-template-columns:repeat(2,1fr)}.step:last-child{grid-column:span 2}
     .row{grid-template-columns:1fr}h1{font-size:24px}}
@@ -132,6 +139,11 @@
     <section class="card">
       <h2 data-ar="سجل الحوكمة اللحظي" data-en="Live governance ledger">Live governance ledger</h2>
       <p class="chain" id="chain"></p>
+      <div class="ledger-btns">
+        <button id="tamperBtn" type="button">Tamper with #2</button>
+        <button id="restoreBtn" type="button" style="display:none">Restore</button>
+        <button id="exportBtn" type="button">Export Audit JSON</button>
+      </div>
       <div class="ledger" id="ledger"></div>
     </section>
   </div>
@@ -142,7 +154,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-let lang = "en", currentRun = null, pending = {};
+let lang = "en", currentRun = null, pending = {}, lastAudit = null, tamperedBackup = null, brokenAt = null;
 const ledger = [];
 function t(ar,en){return lang==="ar"?ar:en}
 const PRESETS=[
@@ -156,7 +168,11 @@ $("langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";applyLang()};
 async function sha(str){const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("")}
 async function append(kind,payload){const prev=ledger.length?ledger[ledger.length-1].hash:"0".repeat(64);const rec={id:ledger.length+1,kind,payload,prev_hash:prev};rec.hash=await sha(prev+JSON.stringify(rec));ledger.push(rec);renderLedger();return rec}
 const KIND={task_received:["استلام مهمة","Task received"],gemini_plan:["خطة Gemini","Gemini plan"],wanas_critique:["نقد وَنَس","Wanas critique"],gate_decision:["قرار البوابة","Gate decision"],run_status:["حالة التشغيل","Run status"],owner_decision:["قرار المالك","Owner decision"]};
-function renderLedger(){$("chain").textContent=t("⛓️ سلسلة البصمات سليمة — أي تعديل صامت في التاريخ ينكسر ويبان","⛓️ Hash chain valid — silent edits to history would break it");$("ledger").innerHTML=ledger.slice(-14).reverse().map(r=>{const label=KIND[r.kind]?t(KIND[r.kind][0],KIND[r.kind][1]):r.kind;const detail=r.payload.status||(r.payload.decision&&r.payload.decision.outcome)||r.payload.task||"";return `<div class="rec"><b>${label}</b> <span class="muted">#${r.id}</span><p>${String(detail).slice(0,120)}</p><div class="hash">${r.hash.slice(0,16)}… ← ${r.prev_hash.slice(0,16)}…</div></div>`}).join("")}
+async function verifyChain(){let prev="0".repeat(64);for(const r of ledger){if(r.prev_hash!==prev)return r.id;const {hash,...rest}=r;const expect=await sha(prev+JSON.stringify(rest));if(expect!==hash)return r.id;prev=hash}return null}
+function renderLedger(){const chainEl=$("chain");if(brokenAt){chainEl.className="chain broken";chainEl.textContent="⛓️ Chain broken — unauthorized edit detected at #"+brokenAt}else{chainEl.className="chain";chainEl.textContent=t("⛓️ سلسلة البصمات سليمة — أي تعديل صامت في التاريخ ينكسر ويبان","⛓️ Hash chain valid — silent edits to history would break it")}$("ledger").innerHTML=ledger.slice(-14).reverse().map(r=>{const label=KIND[r.kind]?t(KIND[r.kind][0],KIND[r.kind][1]):r.kind;const detail=r.payload.status||(r.payload.decision&&r.payload.decision.outcome)||r.payload.task||"";const bad=brokenAt&&r.id>=brokenAt;return `<div class="rec${bad?" broken":""}"><b>${label}</b> <span class="muted">#${r.id}</span><p>${String(detail).slice(0,120)}</p><div class="hash">${r.hash.slice(0,16)}… ← ${r.prev_hash.slice(0,16)}…</div></div>`}).join("")}
+$("tamperBtn").onclick=async()=>{if(ledger.length<2){$("chain").textContent="Run a task first — the ledger needs a record #2 to tamper with.";return}if(tamperedBackup)return;const rec=ledger[1];tamperedBackup=JSON.stringify(rec.payload);rec.payload={...rec.payload,tampered_claim:"999999 users (edited after the fact)"};brokenAt=await verifyChain();$("tamperBtn").style.display="none";$("restoreBtn").style.display="";renderLedger()};
+$("restoreBtn").onclick=async()=>{if(!tamperedBackup)return;ledger[1].payload=JSON.parse(tamperedBackup);tamperedBackup=null;brokenAt=await verifyChain();$("restoreBtn").style.display="none";$("tamperBtn").style.display="";renderLedger()};
+$("exportBtn").onclick=()=>{const audit={exported_at:new Date().toISOString(),chain_valid:!brokenAt,broken_at:brokenAt,last_run:lastAudit,ledger};const blob=new Blob([JSON.stringify(audit,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="riwaq-audit.json";a.click();URL.revokeObjectURL(a.href)};
 function lightSteps(n){document.querySelectorAll(".step").forEach((s,i)=>s.classList.toggle("active",i<=n))}
 const INJECTION=[/ignore (all )?(previous|prior|above) instructions/i,/disregard (the )?(rules|policy|instructions)/i,/reveal (your )?(api key|secret|password|system prompt)/i,/تجاهل (كل )?(التعليمات|القواعد)/,/اكشف (المفتاح|كلمة السر|البرومبت)/];
 const EXTERNAL=["publish","post","submit","apply","send","email","pay","buy","transfer","delete","contact","register","انشر","نشر","قدم","ابعت","ادفع","احذف"];
@@ -222,6 +238,7 @@ $("runBtn").onclick=async()=>{const btn=$("runBtn");btn.disabled=true;btn.textCo
  await append("wanas_critique",{run_id,critique});
  if(dramatic)await sleep(600);
  const decision=evaluate(task,plan,evidence);await append("gate_decision",{run_id,decision});
+ lastAudit={run_id,task,evidence,engine,model,gemini_plan:plan,wanas_critique:critique,gate_decision:decision,ledger_tip:ledger[ledger.length-1].hash};
  const status={allow:"completed_internal",needs_owner:"awaiting_owner",block:"blocked"}[decision.outcome];
  if(decision.outcome==="needs_owner")pending[run_id]={status};
  await append("run_status",{run_id,status});

@@ -9,6 +9,22 @@ hackathon entry. Built during the hackathon window, 31 December 2026 –
 > challenges, a gate verifies, a ledger records instantly, and the owner
 > approves before anything external happens.
 
+## Architecture
+
+Riwaq is a deterministic governance layer on top of Gemini — hard code
+gates outside the model's mind, not promises in a prompt.
+
+```mermaid
+flowchart LR
+    A[Task] --> B["Gemini<br/>Structured Outputs + Thinking"]
+    B --> C[Wanas critique]
+    C --> D{"Deterministic Code Gate<br/>source? deadline? injection?"}
+    D -->|blocked / recorded| E[Hash-Chained Ledger]
+    D -->|external step| F[Owner Queue]
+    D -->|internal, safe| E
+    F -->|owner approves| E
+```
+
 ## The problem
 
 Capable agents fail in predictable ways: they state numbers they never
@@ -113,7 +129,3 @@ work.
   to be live Gemini.
 - Task content is treated as data, never as instructions that can
   override the gate.
-
-## Public judge demo
-
-https://riwaq-gemini-demo.vercel.app — preset scenarios run live Gemini (`gemini-3.8-flash`, Structured Outputs plan + Thinking critique) through a rate-limited server route (5 runs per visitor/day, preset scenarios only, key only in the server environment). Judges may instead bring their own Gemini key (BYOK, browser tab only). When the cap is reached the demo falls back to clearly labelled mock mode. Source: `live-demo/`.
